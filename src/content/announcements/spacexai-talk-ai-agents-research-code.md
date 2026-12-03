@@ -5,7 +5,7 @@ summary: "Our next i2 talk is with SpaceXAI engineers on how to use AI agents fo
 link_url: "https://luma.com/5uoob1qv"
 link_label: "Register"
 initiatives: [talks]
-published: true
+published: false
 ---
 
 The date, time, and location haven't been announced yet. Registration is through [Luma](https://luma.com/5uoob1qv).
