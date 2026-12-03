@@ -15,14 +15,16 @@ interface Props {
 	description?: string
 	// Icon name for a tile before the text, saying what kind of link this is.
 	icon?: string
+	// The page's main link: filled like a primary button, with larger text.
+	featured?: boolean
 }
 
-const { href, title, meta, datetime, description, icon } = Astro.props
+const { href, title, meta, datetime, description, icon, featured } = Astro.props
 const external = isExternal(href)
 ---
 
 <a
-	class="btn btn-surface list-card"
+	class:list={['btn', featured ? 'btn-primary featured' : 'btn-surface', 'list-card']}
 	href={href}
 	target={external ? '_blank' : undefined}
 	rel={external ? 'noopener' : undefined}
@@ -119,24 +121,26 @@ const external = isExternal(href)
 		white-space: normal;
 	}
 
-	/* A tile the height of the title and meta lines, level with them. */
+	/* A tile about the height of the title and meta lines, level with them. */
 	.card-icon {
 		display: grid;
 		place-items: center;
 		align-self: flex-start;
 		flex-shrink: 0;
-		width: 2.75rem;
+		width: 3rem;
 		aspect-ratio: 1;
-		margin-top: 0.25rem;
 		background: var(--accent-light);
 		border-radius: var(--radius-sm);
 		color: var(--text-accent);
 		transition: background var(--duration-fast) var(--ease);
 	}
 
-	/* Beside a tile, the text starts at the top too, even when a taller neighbor stretches the card. */
+	/* Beside a tile, the text starts at the top too, even when a taller neighbor
+	   stretches the card. A lone title centers on the tile. */
 	.card-icon + .card-body {
 		align-self: flex-start;
+		justify-content: center;
+		min-height: 3rem;
 	}
 
 	/* The card turns the tile's color on hover, so the tile steps back to the page's. */
@@ -154,6 +158,36 @@ const external = isExternal(href)
 		font-size: 1.5rem;
 		margin-left: auto;
 		flex-shrink: 0;
+	}
+
+	/* Named with .list-card to out-rank the tile and arrow colors above. */
+	.list-card.featured {
+		.card-title {
+			font-size: 1.25rem;
+		}
+
+		.card-meta {
+			font-size: 1rem;
+			color: inherit;
+			opacity: 0.85;
+		}
+
+		.card-icon,
+		&:hover .card-icon {
+			background: hsl(0 0% 100% / 0.16);
+			color: inherit;
+		}
+
+		.card-arrow {
+			color: inherit;
+		}
+	}
+
+	/* A card is too big for the primary button's hover growth. */
+	@media (prefers-reduced-motion: no-preference) {
+		.featured:hover {
+			transform: scale(1.02);
+		}
 	}
 
 	@media (max-width: 32rem) {
