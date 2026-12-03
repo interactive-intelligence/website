@@ -1,7 +1,8 @@
 ---
 import { Image, Picture } from 'astro:assets'
 import type { ImageOutputFormat } from 'astro'
-import { getInitiatives, getOpenLinks } from '../lib/content'
+import { getInitiatives, getOpenLinks, getPublished } from '../lib/content'
+import { splitTalks } from '../lib/schedule'
 import { socials } from '../lib/links'
 import { getFeed } from '../lib/feed'
 import InitiativesAccordion from '../components/InitiativesAccordion.astro'
@@ -37,11 +38,14 @@ const links = await getOpenLinks()
 
 const heroFormats: ImageOutputFormat[] = ['avif', 'webp']
 
+// Counted from the talks that have happened, so it stays current.
+const talksHosted = splitTalks(await getPublished('talks')).past.length
+
 const stats = [
 	{ value: '200', plus: true, label: 'Intro Course graduates' },
 	{ value: '100', plus: true, label: 'Active initiative members' },
 	{ value: '4', label: 'Research Room teams' },
-	{ value: '1', label: 'Talk hosted' }
+	{ value: String(talksHosted), label: talksHosted === 1 ? 'Talk hosted' : 'Talks hosted' }
 ]
 ---
 
