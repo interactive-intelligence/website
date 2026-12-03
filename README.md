@@ -72,7 +72,7 @@ Other places you may need:
 
 ## Discord announcements
 
-Announcements posted in Discord reach the site on their own. Every 15 minutes, `.github/workflows/discord-announcements.yml` reads new messages in the announcements channel. Claude decides which ones belong on the site and makes the matching changes: an announcement or talk, a link for any form people can fill out (shown on the Join page), and new meeting times on the schedule. If the site still builds, the change is committed straight to `main` and deployed.
+Announcements posted in Discord reach the site on their own. Every 15 minutes, `.github/workflows/discord-announcements.yml` reads new messages in the announcements channel. Claude decides which ones belong on the site, reading the page of any Luma event a message links for details like the date and room, and makes the matching changes: an announcement or talk, a link for any form people can fill out (shown on the Join page), and new meeting times on the schedule. If the site still builds, the change is committed straight to `main` and deployed.
 
 The bot reacts to every message it reads:
 

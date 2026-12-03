@@ -33,6 +33,9 @@ const CONTENT_DIRS = [
 const WRITABLE_PATH =
 	/^src\/content\/(announcements|talks|links|schedule)\/(?!example-)[a-z0-9-]+\.md$/;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+// Event links, like https://luma.com/tdh2iz9p. Claude gets each event's details.
+const LUMA_LINK = /https?:\/\/(?:www\.)?(?:luma\.com|lu\.ma)\/[\w-]+/g;
+const MAX_LUMA_EVENTS = 3;
 
 const DRAFT_SCHEMA = {
 	type: 'object',
@@ -158,7 +161,10 @@ async function postMessage(client, message) {
 	const messages = [
 		{
 			role: 'user',
-			content: [...(await images(message)), { type: 'text', text: messagePrompt(message) }]
+			content: [
+				...(await images(message)),
+				{ type: 'text', text: messagePrompt(message, await lumaEvents(message)) }
+			]
 		}
 	];
 	for (let attempt = 1; ; attempt++) {
@@ -226,7 +232,7 @@ function systemPrompt() {
 	);
 }
 
-function messagePrompt(message) {
+function messagePrompt(message, events) {
 	const initiatives = markdownFiles('src/content/initiatives').map((path) => {
 		const name = /^name:\s*(.+)$/m.exec(readFileSync(path, 'utf8'))?.[1];
 		return `- ${basename(path, '.md')}: ${name}`;
@@ -247,6 +253,7 @@ function messagePrompt(message) {
 			: []),
 		`Discord message from ${displayName(message.author)}, posted ${pacificDateTime(message.timestamp)}:`,
 		`<message>\n${messageText(message)}\n</message>`,
+		...(events.length > 0 ? [`Luma event pages the message links:\n\n${events.join('\n\n')}`] : []),
 		message.forced
 			? `A leader reacted ${OVERRIDE} to this message: they think the site should change.`
 			: 'Decide whether this message belongs on the website.'
@@ -291,6 +298,52 @@ async function images(message) {
 		blocks.push({ type: 'image', source: { type: 'base64', media_type: mediaType, data } });
 	}
 	return blocks;
+}
+
+// What Luma's page says about each event the message (or the message it replies to)
+// links: often the only place a talk's date, time, or room is written down.
+async function lumaEvents(message) {
+	const text = [message, message.referenced_message].filter(Boolean).map(messageText).join('\n');
+	const urls = [...new Set(text.match(LUMA_LINK))].slice(0, MAX_LUMA_EVENTS);
+	const events = [];
+	for (const url of urls) {
+		try {
+			const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+			if (!response.ok) throw new Error(response.status);
+			const event = lumaEvent(await response.text());
+			if (event) events.push(`<luma-event url="${url}">\n${event}\n</luma-event>`);
+		} catch (error) {
+			// The post can still go ahead on the message alone.
+			console.warn(`Skipping Luma event ${url}: ${error.message}`);
+		}
+	}
+	return events;
+}
+
+// Luma pages describe their event in a schema.org JSON-LD block.
+function lumaEvent(html) {
+	const blocks = html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs);
+	const event = [...blocks]
+		.map((block) => JSON.parse(block[1]))
+		.find((d) => d['@type'] === 'Event');
+	if (!event) return null;
+	return [
+		`Title: ${event.name}`,
+		...(event.eventStatus?.endsWith('EventCancelled') ? ['Status: cancelled'] : []),
+		`Starts: ${lumaTime(event.startDate)}`,
+		`Ends: ${lumaTime(event.endDate)}`,
+		`Location: ${event.location?.name ?? 'not listed'}`,
+		`Description: ${(event.description ?? '').slice(0, 2000)}`
+	].join('\n');
+}
+
+// Luma times look like `2026-12-09T17:30:00.000-08:00`, in the timezone the organizer
+// picked. If that isn't Pacific, the time shown on Luma's page differs from the real one.
+function lumaTime(iso) {
+	const [, clock, offset] = /T(\d{2}:\d{2}).*?(Z|[+-]\d{2}:\d{2})$/.exec(iso);
+	const pacific = pacificDateTime(iso);
+	if (offset === pacificOffset(iso)) return pacific;
+	return `${pacific} (time warning: Luma has this event in a UTC${offset} timezone and shows it as ${clock} there)`;
 }
 
 async function discord(path, options = {}) {
@@ -366,6 +419,14 @@ function pacificDateTime(timestamp) {
 		.toLocaleTimeString('en-US', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' })
 		.replace(/\s/g, ' ');
 	return `${pacificDay(timestamp)} at ${time} Pacific`;
+}
+
+// `-08:00`
+function pacificOffset(timestamp) {
+	return new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, timeZoneName: 'longOffset' })
+		.formatToParts(new Date(timestamp))
+		.find((part) => part.type === 'timeZoneName')
+		.value.replace('GMT', '');
 }
 
 function revertContent() {
