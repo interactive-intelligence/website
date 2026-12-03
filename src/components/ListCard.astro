@@ -15,16 +15,14 @@ interface Props {
 	description?: string
 	// Icon name for a tile before the text, saying what kind of link this is.
 	icon?: string
-	// The page's main link: larger text and a dark tile.
-	featured?: boolean
 }
 
-const { href, title, meta, datetime, description, icon, featured } = Astro.props
+const { href, title, meta, datetime, description, icon } = Astro.props
 const external = isExternal(href)
 ---
 
 <a
-	class:list={['btn btn-surface list-card', { featured }]}
+	class="btn btn-surface list-card"
 	href={href}
 	target={external ? '_blank' : undefined}
 	rel={external ? 'noopener' : undefined}
@@ -158,23 +156,6 @@ const external = isExternal(href)
 		font-size: 1.5rem;
 		margin-left: auto;
 		flex-shrink: 0;
-	}
-
-	/* Named with .list-card to out-rank the tile colors above. */
-	.list-card.featured {
-		.card-title {
-			font-size: 1.25rem;
-		}
-
-		.card-meta {
-			font-size: 1rem;
-		}
-
-		.card-icon,
-		&:hover .card-icon {
-			background: var(--accent-dark);
-			color: var(--text-inverse);
-		}
 	}
 
 	@media (max-width: 32rem) {
