@@ -5,7 +5,8 @@
 published: false
 title: Fellows application
 url: https://forms.gle/example
-# Optional. One sentence shown under the title.
+# Optional. One sentence shown under the title. Phones hide it to keep the list short,
+# so the title has to make sense on its own.
 description: Two quarters of research with a faculty mentor. Open to students who have completed the Intro Course.
 # Optional. The last day the link is open; the entry is hidden the day after.
 # Add a time (`2026-06-07 23:59`, Pacific) to hide it at that minute and show it on the card.

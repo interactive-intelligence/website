@@ -3,8 +3,9 @@ import Layout from '../layouts/Layout.astro'
 import { Icon } from 'astro-icon/components'
 import LinkButton from '../components/LinkButton.astro'
 import ListCard from '../components/ListCard.astro'
-import { discordUrl, socials } from '../lib/links'
+import { discordUrl, linkDestination, socials, textbookUrl } from '../lib/links'
 import { closesAttr, getOpenLinks } from '../lib/content'
+import { courseHref } from '../lib/course'
 import { TIME_ZONE, hasTime } from '../lib/dates'
 
 const links = await getOpenLinks()
@@ -27,16 +28,67 @@ const dateTimeFmt = new Intl.DateTimeFormat('en-US', {
 const closesLabel = (closes: Date) =>
 	`Closes ${(hasTime(closes) ? dateTimeFmt : dateFmt).format(closes)}`
 
-const linkMeta = (l: (typeof links)[number]) =>
-	[l.data.description, l.data.closes && closesLabel(l.data.closes)].filter(Boolean).join(' · ')
+// Each open link says where it leads and when it closes: "Luma event · Closes Dec 9, 5:30 PM".
+const openLinks = links.map((link) => {
+	const { label, icon } = linkDestination(link.data.url)
+	const { closes } = link.data
+	return { link, icon, meta: closes ? [label, closesLabel(closes)] : [label] }
+})
 
+// Always here, unlike the open links above.
+const learn = [
+	{
+		href: textbookUrl,
+		title: 'Textbook',
+		meta: 'The i2 Grimoire, the readings behind our Intro Course',
+		icon: 'mingcute:book-2-line'
+	},
+	{
+		href: courseHref,
+		title: 'Intro Course',
+		meta: 'Schedule, units, and resources for students',
+		icon: 'mingcute:mortarboard-line'
+	}
+]
 ---
 
 <Layout
 	title="Join us - i2"
 	description="Join interactive intelligence (i2) at UW. Hop into our Discord, follow us on social media, and get involved in NeuroAI education and research."
 >
-	<h1>Join us</h1>
+	<header class="page-header">
+		<h1>Join us</h1>
+		<p class="lede">
+			i2 is open to all UW students interested in NeuroAI, regardless of background or
+			major.
+		</p>
+	</header>
+
+	{
+		openLinks.length > 0 && (
+			<section class="open">
+				<h2 id="open-now">
+					Open now
+					<a class="heading-anchor" href="#open-now" aria-hidden="true" tabindex="-1">
+						#
+					</a>
+				</h2>
+				<ul class="list-reset cards">
+					{openLinks.map(({ link, icon, meta }) => (
+						<li data-closes={closesAttr(link)}>
+							<ListCard
+								href={link.data.url}
+								title={link.data.title}
+								meta={meta}
+								description={link.data.description}
+								icon={icon}
+							/>
+						</li>
+					))}
+				</ul>
+			</section>
+		)
+	}
 
 	<section class="hero-cta">
 		<div class="cta-text">
@@ -45,8 +97,7 @@ const linkMeta = (l: (typeof links)[number]) =>
 			</h2>
 			<p>
 				i2 runs on Discord. It's where we announce events, share resources, organize
-				initiatives, and chat. Open to all UW students interested in NeuroAI,
-				regardless of background or major.
+				initiatives, and chat.
 			</p>
 		</div>
 		<LinkButton href={discordUrl} class="cta-btn" arrow={false}>
@@ -65,34 +116,51 @@ const linkMeta = (l: (typeof links)[number]) =>
 		}
 	</div>
 
-	{
-		links.length > 0 && (
-			<section class="links">
-				<h2 id="get-involved">
-					Get involved
-					<a class="heading-anchor" href="#get-involved" aria-hidden="true" tabindex="-1">
-						#
-					</a>
-				</h2>
-				<ul class="list-reset link-list">
-					{links.map((l) => (
-						<li data-closes={closesAttr(l)}>
-							<ListCard
-								href={l.data.url}
-								title={l.data.title}
-								meta={linkMeta(l)}
-							/>
-						</li>
-					))}
-				</ul>
-			</section>
-		)
-	}
+	<section>
+		<h2 id="learn">
+			Learn<a class="heading-anchor" href="#learn" aria-hidden="true" tabindex="-1">#</a>
+		</h2>
+		<ul class="list-reset cards">
+			{
+				learn.map((item) => (
+					<li>
+						<ListCard {...item} />
+					</li>
+				))
+			}
+		</ul>
+	</section>
 </Layout>
 
 <style>
+	/* Whatever comes first sits right under the page header. */
+	.page-header + section,
+	.open:not(:has(li:not([hidden]))) + section {
+		margin-top: 0;
+	}
+
+	/* Every link closed since the last build. */
+	.open:not(:has(li:not([hidden]))) {
+		display: none;
+	}
+
+	/* Two columns where there's room, with cards in a row the same height. */
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+		gap: 0.5rem;
+
+		li:not([hidden]) {
+			display: grid;
+		}
+
+		/* An odd one out takes the full row instead of leaving a gap. */
+		li:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
+	}
+
 	.hero-cta {
-		margin-top: 1rem;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -108,8 +176,14 @@ const linkMeta = (l: (typeof links)[number]) =>
 		p {
 			margin: 0;
 		}
-		.btn {
-			flex-shrink: 0;
+	}
+
+	.cta-btn {
+		flex-shrink: 0;
+		justify-content: center;
+
+		[data-icon] {
+			font-size: 1.5rem;
 		}
 	}
 
@@ -129,23 +203,21 @@ const linkMeta = (l: (typeof links)[number]) =>
 		}
 	}
 
-	.cta-btn [data-icon] {
-		font-size: 1.5rem;
-	}
+	/* Phones: the Discord button drops under its text, and the socials pair up. */
+	@media (max-width: 40rem) {
+		.hero-cta {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 1.25rem;
+		}
 
-	.links {
-		margin-top: 3rem;
-	}
+		.cta-btn {
+			padding-block: 0.75rem;
+		}
 
-	/* Every link closed since the last build. */
-	.links:not(:has(li:not([hidden]))) {
-		display: none;
-	}
-
-	.link-list {
-		margin: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
+		.socials {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 0.5rem;
+		}
 	}
 </style>

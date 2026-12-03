@@ -13,7 +13,21 @@ export const socials = [
 	{ href: 'https://github.com/interactive-intelligence', label: 'GitHub', icon: 'mingcute:github-line' }
 ]
 
+// The i2 Grimoire, the Intro Course textbook.
+export const textbookUrl = 'https://grimoire.uw-i2.org/'
+
 export const isExternal = (href: string) => /^https?:\/\//.test(href)
+
+// Where a sign-up link leads, so its card can say so before the click.
+export function linkDestination(url: string): { label: string; icon: string } {
+	const { hostname, pathname } = new URL(url)
+	const host = hostname.replace(/^www\./, '')
+	if (host === 'luma.com' || host === 'lu.ma')
+		return { label: 'Luma event', icon: 'mingcute:calendar-line' }
+	if (host === 'forms.gle' || (host === 'docs.google.com' && pathname.startsWith('/forms')))
+		return { label: 'Google Form', icon: 'mingcute:edit-line' }
+	return { label: host, icon: 'mingcute:link-line' }
+}
 
 // A short label for a personal link, named after the site when it's a known one.
 export function websiteLabel(url: string): string {

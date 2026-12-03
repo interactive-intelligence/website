@@ -7,12 +7,17 @@ import { isExternal } from '../lib/links'
 interface Props {
 	href: string
 	title: string
-	meta?: string
+	// One line under the title. A list is shown as short facts split by dots.
+	meta?: string | string[]
 	// ISO datetime for the meta line, when it is a date.
 	datetime?: string
+	// A sentence under the meta line, for rows that need both.
+	description?: string
+	// Icon name for a tile before the text, saying what kind of link this is.
+	icon?: string
 }
 
-const { href, title, meta, datetime } = Astro.props
+const { href, title, meta, datetime, description, icon } = Astro.props
 const external = isExternal(href)
 ---
 
@@ -22,11 +27,24 @@ const external = isExternal(href)
 	target={external ? '_blank' : undefined}
 	rel={external ? 'noopener' : undefined}
 >
+	{
+		icon && (
+			<span class="card-icon">
+				<Icon aria-hidden="true" name={icon} />
+			</span>
+		)
+	}
 	<span class="card-body">
 		<span class="card-title">{title}</span>
 		{
 			meta &&
-				(datetime ? (
+				(Array.isArray(meta) ? (
+					<span class="card-meta card-facts">
+						{meta.map((fact) => (
+							<span>{fact}</span>
+						))}
+					</span>
+				) : datetime ? (
 					<time class="card-meta" datetime={datetime}>
 						{meta}
 					</time>
@@ -34,6 +52,7 @@ const external = isExternal(href)
 					<span class="card-meta">{meta}</span>
 				))
 		}
+		{description && <span class="card-description">{description}</span>}
 	</span>
 	<Icon
 		aria-hidden="true"
@@ -74,7 +93,62 @@ const external = isExternal(href)
 		white-space: normal;
 	}
 
+	/* A fact that wraps starts its line without a dot: each dot hangs left of its
+	   fact, so the one at the start of a line falls outside the row and is clipped. */
+	.card-facts {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 1rem;
+		overflow: hidden;
+		font-weight: 500;
+
+		span {
+			position: relative;
+		}
+
+		span + span::before {
+			content: '·';
+			position: absolute;
+			left: -0.625rem;
+		}
+	}
+
+	.card-description {
+		font-size: 0.875rem;
+		font-weight: 400;
+		white-space: normal;
+	}
+
+	/* A tile the height of the title and meta lines, level with them. */
+	.card-icon {
+		display: grid;
+		place-items: center;
+		align-self: flex-start;
+		flex-shrink: 0;
+		width: 2.75rem;
+		aspect-ratio: 1;
+		margin-top: 0.25rem;
+		background: var(--accent-light);
+		border-radius: var(--radius-sm);
+		color: var(--text-accent);
+		transition: background var(--duration-fast) var(--ease);
+	}
+
+	/* Beside a tile, the text starts at the top too, even when a taller neighbor stretches the card. */
+	.card-icon + .card-body {
+		align-self: flex-start;
+	}
+
+	/* The card turns the tile's color on hover, so the tile steps back to the page's. */
+	.list-card:hover .card-icon {
+		background: var(--bg);
+	}
+
 	/* Scoped to out-rank the global a.btn [data-icon] size. */
+	.list-card .card-icon [data-icon] {
+		font-size: 1.375rem;
+	}
+
 	.list-card .card-arrow {
 		color: var(--text-accent);
 		font-size: 1.5rem;
@@ -85,6 +159,11 @@ const external = isExternal(href)
 	@media (max-width: 32rem) {
 		.card-title {
 			white-space: normal;
+		}
+
+		/* Phones keep rows short: the title and meta line say enough to tap. */
+		.card-description {
+			display: none;
 		}
 	}
 </style>
