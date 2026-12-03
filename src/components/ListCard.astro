@@ -15,7 +15,7 @@ interface Props {
 	description?: string
 	// Icon name for a tile before the text, saying what kind of link this is.
 	icon?: string
-	// The page's main link: filled like a primary button, with larger text.
+	// The page's main link: larger text and a dark tile.
 	featured?: boolean
 }
 
@@ -24,7 +24,7 @@ const external = isExternal(href)
 ---
 
 <a
-	class:list={['btn', featured ? 'btn-primary featured' : 'btn-surface', 'list-card']}
+	class:list={['btn btn-surface list-card', { featured }]}
 	href={href}
 	target={external ? '_blank' : undefined}
 	rel={external ? 'noopener' : undefined}
@@ -160,7 +160,7 @@ const external = isExternal(href)
 		flex-shrink: 0;
 	}
 
-	/* Named with .list-card to out-rank the tile and arrow colors above. */
+	/* Named with .list-card to out-rank the tile colors above. */
 	.list-card.featured {
 		.card-title {
 			font-size: 1.25rem;
@@ -168,25 +168,12 @@ const external = isExternal(href)
 
 		.card-meta {
 			font-size: 1rem;
-			color: inherit;
-			opacity: 0.85;
 		}
 
 		.card-icon,
 		&:hover .card-icon {
-			background: hsl(0 0% 100% / 0.16);
-			color: inherit;
-		}
-
-		.card-arrow {
-			color: inherit;
-		}
-	}
-
-	/* A card is too big for the primary button's hover growth. */
-	@media (prefers-reduced-motion: no-preference) {
-		.featured:hover {
-			transform: scale(1.02);
+			background: var(--accent-dark);
+			color: var(--text-inverse);
 		}
 	}
 
